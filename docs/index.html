@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#edf0f3">
+<title>String Voicing Guide</title>
+<meta name="description" content="Violin, Viola, Cello の pizzicato 和音・運指ガイド">
+<link rel="stylesheet" href="./style.css">
+<link rel="icon" type="image/png" href="./icon.png">
+</head>
+<body>
+<main class="app">
+ <header class="app-header">
+  <div class="brand"><div class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div><h1>String Voicing Guide</h1><span class="subtitle">Pizzicato · Single player</span></div></div>
+  <div class="header-actions">
+   <button id="soundButton" class="button status-button" title="SoundFont の設定"><span class="status-dot" id="soundDot"></span><span id="soundLabel">Preview tone</span></button>
+   <button id="midiButton" class="button status-button"><span class="status-dot" id="midiDot"></span><span id="midiLabel">MIDI Connect</span></button>
+   <button id="settingsButton" class="button icon-button" aria-label="設定" title="Settings">⚙</button>
+  </div>
+ </header>
+ <section class="toolbar" aria-label="楽器と表示">
+  <div class="instrument-group" role="group" aria-label="Instrument">
+   <button data-inst="violin" class="instrument">Violin</button>
+   <button data-inst="viola" class="instrument">Viola</button>
+   <button data-inst="cello" class="instrument">Cello</button>
+  </div>
+  <div class="toolbar-right">
+   <label class="select-wrap"><span>Clef</span><select id="clef"><option value="auto">Auto</option><option value="treble">Treble</option><option value="alto">Alto</option><option value="tenor">Tenor</option><option value="bass">Bass</option><option value="all">All</option></select></label>
+   <button id="accidental" class="button small" aria-label="異名同音表示を切替">♯ / ♭</button>
+   <button id="clear" class="button small" title="Esc">Clear</button>
+  </div>
+ </section>
+ <div class="workspace">
+  <section class="panel finger-panel">
+   <div class="panel-head"><h2>Fingerboard</h2><span id="fretMeta" class="muted">Violin</span></div>
+   <div class="finger-wrap"><canvas id="finger" aria-label="選択和音の弦と押弦位置" role="img"></canvas></div>
+   <div class="string-cards" id="stringCards"></div>
+  </section>
+  <section class="panel score-panel">
+   <div class="panel-head"><h2>Score</h2><span id="noteCount" class="muted">0 notes</span></div>
+   <div class="staff-wrap"><canvas id="staff" role="img" aria-label="選択和音の五線譜"></canvas></div>
+   <div class="note-chips" id="noteChips"></div>
+   <div class="result-card">
+    <div class="result-top"><span id="resultBadge" class="result-badge">Ready</span><span id="resultReason" class="result-reason">音を選択してください</span></div>
+    <div class="stats"><div><span>Open strings</span><strong id="openStat">—</strong></div><div><span>Span</span><strong id="spanStat">—</strong></div><div><span>Stop positions</span><strong id="posStat">—</strong></div></div>
+   </div>
+  </section>
+ </div>
+ <section class="controls" aria-label="運指と再生">
+  <div class="candidate-controls"><span class="muted">Fingering</span><button id="prev" class="button square" aria-label="前の運指候補">‹</button><strong id="candidate">— / —</strong><button id="next" class="button square" aria-label="次の運指候補">›</button></div>
+  <div class="play-controls"><label class="select-wrap"><select id="playMode" aria-label="発音方式"><option value="sim">Simultaneous</option><option value="strum">Strum</option></select></label><button id="play" class="button primary"><span aria-hidden="true">▶</span> Play <kbd>Space</kbd></button></div>
+  <div class="edit-controls"><button id="undo" class="button square" aria-label="Undo" title="Ctrl+Z">↶</button><button id="redo" class="button square" aria-label="Redo" title="Ctrl+Shift+Z">↷</button></div>
+ </section>
+ <section class="panel keyboard-panel">
+  <div class="panel-head keyboard-head"><h2>Keyboard</h2><div class="legend"><span><i class="lg selected"></i>Selected</span><span><i class="lg easy"></i>Easy</span><span><i class="lg playable"></i>Playable</span><span><i class="lg difficult"></i>Difficult</span><span><i class="lg impossible"></i>Impossible</span></div><div class="key-nav"><button class="button square" id="octDown" aria-label="鍵盤を1オクターブ下に">−</button><span class="muted" id="keyRange"></span><button class="button square" id="octUp" aria-label="鍵盤を1オクターブ上に">+</button></div></div>
+  <div class="keyboard-scroll"><div id="keyboard" class="keyboard" role="group" aria-label="ピアノ鍵盤"></div></div>
+  <div class="keyboard-footer"><span id="hoverHint" aria-live="polite">クリックで追加・解除。MIDI入力にも対応。</span><span class="muted">判定は標準運指の目安です。</span></div>
+ </section>
+ <div id="notice" role="status" aria-live="polite"></div>
+</main>
+<dialog id="settings">
+ <div class="dialog-head"><h2>Settings</h2><button id="closeSettings" class="button square" aria-label="閉じる">×</button></div>
+ <div class="setting-section"><h3>SoundFont</h3><p class="muted">SF2ファイルはブラウザ内に保存します。外部に送信しません。</p>
+ <div id="dropzone" class="dropzone"><label for="sfFile" class="button">Choose SF2</label><input type="file" id="sfFile" accept=".sf2,.sf3" hidden><span id="sfFileStatus" class="muted">SF2 / SF3 を選択、またはドロップ</span></div>
+ <div id="presetRows"></div>
+ <button id="removeSf" class="button small">Remove SoundFont</button>
+ </div>
+ <div class="setting-section"><h3>Preview</h3>
+  <div class="setting-row volume-row"><label for="volume">Volume</label><input type="range" id="volume" min="-70" max="6" step="0.1" value="0" title="ダブルクリックで 0 dB に戻す"><output id="volumeValue" for="volume">0.0 dB</output><select id="volumeUnit" aria-label="Volume display"><option value="db">dB</option><option value="percent">%</option></select></div>
+  <label class="setting-row"><span>Velocity</span><input type="range" id="velocity" min="1" max="127" value="127"><output id="velocityValue"></output></label>
+  <label class="setting-row"><span>Strum interval</span><input type="range" id="strum" min="0" max="90" step="5"><output id="strumValue"></output></label>
+  <label class="setting-row"><span>Audition on input</span><input type="checkbox" id="audition"></label>
+  <div class="audio-diagnostics">
+   <div class="setting-row audio-tests"><button id="testTone" class="button small">Test tone</button><button id="testSf" class="button small" disabled>Test SF2</button><span id="audioState" class="muted">Audio: not started</span></div>
+   <div class="setting-row audio-level"><span class="muted">Output peak</span><meter id="audioMeter" min="0" max="60" low="12" high="50" optimum="40" value="0"></meter><output id="audioPeak">−∞ dBFS</output></div>
+   <p id="audioMessage" class="muted" aria-live="polite">Test toneで音声出力、Test SF2で選択中の楽器の音源を確認できます。</p>
+  </div>
+ </div>
+ <div class="setting-section"><h3>MIDI input</h3>
+  <div class="setting-row"><button id="connectInSettings" class="button">Connect MIDI</button><span id="midiStatus" class="muted"></span></div>
+  <p id="midiHelp" class="muted" aria-live="polite"></p>
+  <label class="setting-row"><span>Device</span><select id="midiDevice"><option value="">All devices</option></select></label>
+  <label class="setting-row"><span>Mode</span><select id="midiMode"><option value="latch">Latch (押すたび追加／解除)</option><option value="hold">Hold (押鍵中のみ)</option></select></label>
+ </div>
+ <div class="setting-section"><h3>Display</h3>
+  <label class="setting-row"><span>Middle C</span><select id="octave"><option value="0">C4 (MIDI 60)</option><option value="-1">C3 (MIDI 60)</option></select></label>
+  <label class="setting-row"><span>Theme</span><select id="theme"><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select></label>
+ </div>
+ <p class="muted fine">v1.0 · 演奏可能性の判定は近似的なもので、特殊運指・親指奏法等は未検証です。</p>
+</dialog>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
